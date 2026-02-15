@@ -149,7 +149,7 @@ function IDEWorkspace({ userId, onLogout, onBackToDashboard }: IDEWorkspaceProps
         setActiveFileContent(v);
         WebContainerManager.getInstance()
           .writeFile(activeFilePath.replace(/^\//, ""), v)
-          .catch(() => {});
+          .catch(() => { });
       }
     },
     [activeFilePath, setActiveFileContent]
