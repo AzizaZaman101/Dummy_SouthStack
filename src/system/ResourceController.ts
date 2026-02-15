@@ -74,6 +74,7 @@ export interface MemorySnapshot {
 export class SystemResourceController {
   private static instance: SystemResourceController | null = null;
 
+  /** Get or create the singleton resource controller. */
   static getInstance(): SystemResourceController {
     if (!SystemResourceController.instance) {
       SystemResourceController.instance = new SystemResourceController();

@@ -35,6 +35,7 @@ export class WebContainerManager {
   // ── Singleton ──────────────────────────────────────────────────────────
   private static instance: WebContainerManager | null = null;
 
+  /** Get or create the singleton WebContainerManager instance. */
   static getInstance(): WebContainerManager {
     if (!WebContainerManager.instance) {
       WebContainerManager.instance = new WebContainerManager();
@@ -71,16 +72,19 @@ export class WebContainerManager {
 
   // ── Filesystem helpers ─────────────────────────────────────────────────
 
+  /** Write a string to a file in the virtual FS. Creates the file if it doesn't exist. */
   async writeFile(path: string, contents: string): Promise<void> {
     const wc = await this.ensureBooted();
     await wc.fs.writeFile(path, contents);
   }
 
+  /** Read a file from the virtual FS as a UTF-8 string. */
   async readFile(path: string): Promise<string> {
     const wc = await this.ensureBooted();
     return wc.fs.readFile(path, "utf-8");
   }
 
+  /** Create a directory (recursively) in the virtual FS. */
   async mkdir(path: string): Promise<void> {
     const wc = await this.ensureBooted();
     await wc.fs.mkdir(path, { recursive: true });
@@ -171,6 +175,7 @@ export class WebContainerManager {
 
   // ── Terminal subscription ──────────────────────────────────────────────
 
+  /** Subscribe to terminal output. Returns an unsubscribe function. */
   onTerminalData(cb: TerminalDataCallback): () => void {
     this.terminalListeners.push(cb);
     return () => {
@@ -282,6 +287,7 @@ export class WebContainerManager {
 
   // ── FS change subscription ─────────────────────────────────────────────
 
+  /** Subscribe to FS change events. Returns an unsubscribe function. */
   onFSChange(cb: FSChangeCallback): () => void {
     this.fsChangeListeners.push(cb);
     return () => {
@@ -289,6 +295,7 @@ export class WebContainerManager {
     };
   }
 
+  /** Notify all FS change listeners (called after create/delete/rename ops). */
   private emitFSChange(): void {
     for (const cb of this.fsChangeListeners) {
       cb();
@@ -297,11 +304,13 @@ export class WebContainerManager {
 
   // ── Private helpers ────────────────────────────────────────────────────
 
+  /** Ensure WebContainer is booted, booting it lazily if needed. */
   private async ensureBooted(): Promise<WebContainer> {
     if (this.container) return this.container;
     return this.boot();
   }
 
+  /** Broadcast data string to all registered terminal listeners. */
   private emit(data: string): void {
     for (const cb of this.terminalListeners) {
       cb(data);

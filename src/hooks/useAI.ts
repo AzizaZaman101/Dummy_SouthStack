@@ -32,6 +32,11 @@ import { AVAILABLE_MODELS, DEFAULT_MODEL_ID } from "../models";
 // ── Worker singleton (module-level so React strict-mode double-mount is safe)
 let workerInstance: Worker | null = null;
 
+/**
+ * React hook providing the public API for local AI inference.
+ * Spawns the Web Worker on first mount, bridges postMessage ↔ Zustand,
+ * and auto-loads the default model on startup.
+ */
 export function useAI() {
   const store = useAIStore();
   const initCalled = useRef(false);
@@ -102,6 +107,7 @@ export function useAI() {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── 2. Switch model ────────────────────────────────────────────────────
+  /** Unload current model and load a new one by modelId. Clears chat history. */
   const switchModel = useCallback(
     (modelId: string) => {
       if (!workerInstance) return;
@@ -117,6 +123,7 @@ export function useAI() {
   );
 
   // ── 3. Send a chat message ─────────────────────────────────────────────
+  /** Send a user message to the AI. Appends to history, triggers streaming generation. */
   const sendMessage = useCallback(
     (text: string) => {
       if (!workerInstance || store.status !== "ready") return;
@@ -140,6 +147,7 @@ export function useAI() {
   );
 
   // ── 4. Clear chat ──────────────────────────────────────────────────────
+  /** Reset chat: wipe all messages and any in-progress streaming content. */
   const clearChat = useCallback(() => {
     store.clearChat();
   }, [store]);

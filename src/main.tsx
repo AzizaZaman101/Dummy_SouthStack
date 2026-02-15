@@ -1,3 +1,7 @@
+/**
+ * Application entry point.
+ * Mounts the React root and registers the PWA service worker for offline caching.
+ */
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";

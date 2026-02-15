@@ -19,6 +19,7 @@ interface AuthScreenProps {
 
 type AuthMode = "login" | "register";
 
+/** Auth gate UI — renders login form or registration form based on existing users. */
 export default function AuthScreen({ system }: AuthScreenProps) {
   const { status, error, knownUsers, register, login, deleteAccount } = system;
 
@@ -42,6 +43,7 @@ export default function AuthScreen({ system }: AuthScreenProps) {
   const busy = status === "authenticating" || status === "initializing";
 
   // ── Submit ───────────────────────────────────────────────────────────
+  /** Validate inputs and call register() or login() via the auth system. */
   const handleSubmit = useCallback(
     async (e: React.FormEvent) => {
       e.preventDefault();
@@ -90,6 +92,7 @@ export default function AuthScreen({ system }: AuthScreenProps) {
   );
 
   // ── Delete user ──────────────────────────────────────────────────────
+  /** Prompt for confirmation, then permanently delete a user and their data. */
   const handleDelete = useCallback(
     async (uid: string) => {
       if (!confirm(`Permanently delete user "${uid}" and all their data?`)) return;

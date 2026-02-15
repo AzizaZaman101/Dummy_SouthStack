@@ -33,6 +33,7 @@ interface FileExplorerProps {
   onFileOpen: (path: string, content: string, language: string) => void;
 }
 
+/** Root file explorer sidebar. Loads the tree from WebContainer and provides create/rename/delete actions. */
 export default function FileExplorer({ onFileOpen }: FileExplorerProps) {
   const { tree, activeFilePath, renamingPath, setTree, setRenamingPath } =
     useFileExplorerStore();
@@ -66,7 +67,7 @@ export default function FileExplorer({ onFileOpen }: FileExplorerProps) {
   }, [setTree]);
 
   // ── Create new item (file or folder) ──────────────────────────────────
-
+  /** Begin inline creation flow at a given parent path. */
   const handleCreateStart = useCallback(
     (type: "file" | "directory", parentPath: string = "/") => {
       setCreating({ parentPath, type });
@@ -74,6 +75,7 @@ export default function FileExplorer({ onFileOpen }: FileExplorerProps) {
     []
   );
 
+  /** Finalize creation: write file/dir to WebContainer FS. Tree auto-refreshes via onFSChange. */
   const handleCreateConfirm = useCallback(
     async (name: string) => {
       if (!creating || !name.trim()) {
@@ -101,6 +103,7 @@ export default function FileExplorer({ onFileOpen }: FileExplorerProps) {
     [creating]
   );
 
+  /** Cancel inline creation and reset state. */
   const handleCreateCancel = useCallback(() => {
     setCreating(null);
   }, []);
@@ -175,6 +178,7 @@ interface FileTreeNodeProps {
   setRenamingPath: (path: string | null) => void;
 }
 
+/** Recursive tree node — renders a single file/folder row with context actions and children. */
 function FileTreeNode({
   node,
   depth,
@@ -198,6 +202,7 @@ function FileTreeNode({
 
   // ── Click handlers ─────────────────────────────────────────────────────
 
+  /** Toggle folder expansion or read file content and open in editor. */
   const handleClick = useCallback(async () => {
     if (isDir) {
       toggleFolder(node.path);
@@ -214,8 +219,7 @@ function FileTreeNode({
   }, [isDir, node.path, node.name, toggleFolder, onFileOpen]);
 
   // ── Delete ─────────────────────────────────────────────────────────────
-
-  const handleDelete = useCallback(
+  /** Confirm-then-delete a file or directory from WebContainer FS and the Zustand tree. */  const handleDelete = useCallback(
     async (e: React.MouseEvent) => {
       e.stopPropagation();
       setShowContext(false);
@@ -240,7 +244,7 @@ function FileTreeNode({
   );
 
   // ── Rename ─────────────────────────────────────────────────────────────
-
+  /** Enter rename mode for this node. */
   const handleRenameStart = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
@@ -250,6 +254,7 @@ function FileTreeNode({
     [node.path, setRenamingPath]
   );
 
+  /** Apply the new name: rename in WebContainer FS and update the Zustand tree. */
   const handleRenameConfirm = useCallback(
     async (newName: string) => {
       if (!newName.trim() || newName === node.name) {
@@ -275,6 +280,7 @@ function FileTreeNode({
 
   // ── Context menu toggle ────────────────────────────────────────────────
 
+  /** Toggle the three-dot context dropdown for this node. */
   const handleContextToggle = useCallback(
     (e: React.MouseEvent) => {
       e.stopPropagation();
@@ -285,6 +291,7 @@ function FileTreeNode({
 
   // ── Create inside folder ───────────────────────────────────────────────
 
+  /** Start inline creation of a file/folder inside this directory. Expands the folder if collapsed. */
   const handleCreateInside = useCallback(
     (type: "file" | "directory", e: React.MouseEvent) => {
       e.stopPropagation();
@@ -296,6 +303,7 @@ function FileTreeNode({
     [node.expanded, node.path, toggleFolder]
   );
 
+  /** Commit inline creation within this folder to the WebContainer FS. */
   const handleCreateConfirm = useCallback(
     async (name: string) => {
       if (!name.trim()) {
@@ -442,6 +450,7 @@ interface InlineInputProps {
   onCancel: () => void;
 }
 
+/** Inline text input shown when creating a new file or folder. Auto-focuses on mount. */
 function InlineInput({ depth, type, onConfirm, onCancel }: InlineInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [value, setValue] = useState("");
@@ -502,6 +511,7 @@ interface InlineRenameInputProps {
   onCancel: () => void;
 }
 
+/** Inline text input for renaming. Pre-selects the filename (without extension) on mount. */
 function InlineRenameInput({
   defaultValue,
   onConfirm,

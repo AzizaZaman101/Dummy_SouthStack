@@ -66,6 +66,11 @@ export interface AetherSystem {
 
 // ── Hook ────────────────────────────────────────────────────────────────────
 
+/**
+ * Orchestrator hook: wires Auth → OPFS → ResourceController into a single API.
+ * This is the ONLY place that coordinates auth, filesystem, and resource management.
+ * Components never call AuthManager or FileSystemManager directly.
+ */
 export function useAetherSystem(): AetherSystem {
   const store = useUserStore();
   const isAuthenticated = useUserStore(selectIsAuthenticated);
@@ -82,7 +87,8 @@ export function useAetherSystem(): AetherSystem {
     });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── Register ───────────────────────────────────────────────────────────
+  // ── Register ─────────────────────────────────────────────────────────
+  /** Create a new account: derive key → init OPFS → register resource → set session. */
   const register = useCallback(
     async (userId: string, password: string) => {
       store.setStatus("authenticating");
@@ -126,7 +132,8 @@ export function useAetherSystem(): AetherSystem {
     [store]
   );
 
-  // ── Login ──────────────────────────────────────────────────────────────
+  // ── Login ────────────────────────────────────────────────────────────
+  /** Authenticate existing user: verify credentials → init OPFS → set session. */
   const login = useCallback(
     async (userId: string, password: string) => {
       store.setStatus("authenticating");
@@ -166,7 +173,8 @@ export function useAetherSystem(): AetherSystem {
     [store]
   );
 
-  // ── Logout ─────────────────────────────────────────────────────────────
+  // ── Logout ───────────────────────────────────────────────────────────
+  /** Dispose FS handle, unregister resource, and clear volatile session (key vanishes). */
   const logout = useCallback(async () => {
     const currentUserId = store.session?.userId;
 
@@ -186,6 +194,7 @@ export function useAetherSystem(): AetherSystem {
   }, [store]);
 
   // ── Delete account ─────────────────────────────────────────────────────
+  /** Permanently delete a user: wipe OPFS partition + remove IndexedDB auth record. */
   const deleteAccount = useCallback(
     async (userId: string) => {
       // If deleting current user, logout first
@@ -213,7 +222,8 @@ export function useAetherSystem(): AetherSystem {
     [store]
   );
 
-  // ── Panic ──────────────────────────────────────────────────────────────
+  // ── Panic ────────────────────────────────────────────────────────────
+  /** Emergency: force-dispose ALL services, wipe FS handle, and clear session immediately. */
   const panic = useCallback(() => {
     resourceController.panic();
     fsManager?.dispose();

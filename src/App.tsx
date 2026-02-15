@@ -46,6 +46,7 @@ import { cpus } from "node:os";
 console.log("Logical CPUs:", cpus().length);
 `;
 
+/** Root component — gates on authentication, showing AuthScreen or IDEWorkspace. */
 export default function App() {
   // ── System (auth + FS + resources) ──────────────────────────────────
   const system = useAetherSystem();
@@ -68,6 +69,7 @@ interface IDEWorkspaceProps {
   onLogout: () => Promise<void>;
 }
 
+/** Authenticated IDE layout: sidebar, Monaco editor, AI chat panel, and xterm terminal. */
 function IDEWorkspace({ userId, onLogout }: IDEWorkspaceProps) {
   // ── AI hook ──────────────────────────────────────────────────────────
   const {
@@ -175,7 +177,8 @@ function IDEWorkspace({ userId, onLogout }: IDEWorkspaceProps) {
     chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages, streamingContent]);
 
-  // ── File open from explorer ─────────────────────────────────────────
+  // ── File open from explorer ───────────────────────────────────────────
+  /** Set a file as active in the store and load its content into the Monaco editor. */
   const handleFileOpen = useCallback(
     (path: string, content: string, language: string) => {
       setActiveFile(path, content);
@@ -185,7 +188,8 @@ function IDEWorkspace({ userId, onLogout }: IDEWorkspaceProps) {
     [setActiveFile]
   );
 
-  // ── Save active file on editor change ───────────────────────────────
+  // ── Save active file on editor change ─────────────────────────────────
+  /** Sync Monaco editor changes to local state and persist to WebContainer FS (fire-and-forget). */
   const handleEditorChange = useCallback(
     (value: string | undefined) => {
       const v = value ?? "";
@@ -202,6 +206,7 @@ function IDEWorkspace({ userId, onLogout }: IDEWorkspaceProps) {
   );
 
   // ── Run code in WebContainer ────────────────────────────────────────
+  /** Write the current editor content to FS then execute it via `node <filename>`. */
   const runCode = useCallback(async () => {
     if (!wcReady) return;
     const mgr = WebContainerManager.getInstance();
@@ -213,6 +218,7 @@ function IDEWorkspace({ userId, onLogout }: IDEWorkspaceProps) {
   }, [code, wcReady, activeFilePath]);
 
   // ── Chat handlers ───────────────────────────────────────────────────
+  /** Send the current chat input to the AI and clear the textarea. */
   const handleSend = useCallback(() => {
     const trimmed = chatInput.trim();
     if (!trimmed) return;
@@ -220,6 +226,7 @@ function IDEWorkspace({ userId, onLogout }: IDEWorkspaceProps) {
     setChatInput("");
   }, [chatInput, sendMessage]);
 
+  /** Send on Enter (plain), allow newline on Shift+Enter. */
   const handleChatKeyDown = useCallback(
     (e: React.KeyboardEvent) => {
       if (e.key === "Enter" && !e.shiftKey) {
