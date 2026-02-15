@@ -28,6 +28,13 @@ export interface FileNode {
   expanded?: boolean;
 }
 
+export interface OpenTab {
+  path: string;
+  name: string;
+  language: string;
+  isDirty: boolean;
+}
+
 export interface FileExplorerState {
   // ── Tree ──────────────────────────────────────────────────
   tree: FileNode[];
@@ -37,6 +44,8 @@ export interface FileExplorerState {
   activeFileContent: string;
   /** Whether a rename is in progress */
   renamingPath: string | null;
+  /** Open editor tabs */
+  openTabs: OpenTab[];
 
   // ── Actions ───────────────────────────────────────────────
   setTree: (tree: FileNode[]) => void;
@@ -47,6 +56,9 @@ export interface FileExplorerState {
   removeNode: (path: string) => void;
   renameNode: (oldPath: string, newName: string) => void;
   setRenamingPath: (path: string | null) => void;
+  openTab: (path: string, name: string, language: string) => void;
+  closeTab: (path: string) => void;
+  setTabDirty: (path: string, isDirty: boolean) => void;
 }
 
 // ── Helpers ─────────────────────────────────────────────────────────────────
@@ -140,6 +152,7 @@ export const useFileExplorerStore = create<FileExplorerState>((set) => ({
   activeFilePath: null,
   activeFileContent: "",
   renamingPath: null,
+  openTabs: [],
 
   /** Replace the entire tree (e.g. after initial load from WebContainer). */
   setTree: (tree) => set({ tree: sortNodes(tree) }),
@@ -203,4 +216,47 @@ export const useFileExplorerStore = create<FileExplorerState>((set) => ({
 
   /** Set which node is currently being renamed (null = none). */
   setRenamingPath: (path) => set({ renamingPath: path }),
+
+  /** Open a new tab (or activate existing one). */
+  openTab: (path, name, language) =>
+    set((state) => {
+      const exists = state.openTabs.find((t) => t.path === path);
+      if (exists) {
+        return { activeFilePath: path };
+      }
+      return {
+        openTabs: [...state.openTabs, { path, name, language, isDirty: false }],
+        activeFilePath: path,
+      };
+    }),
+
+  /** Close a tab. Activates the nearest remaining tab. */
+  closeTab: (path) =>
+    set((state) => {
+      const idx = state.openTabs.findIndex((t) => t.path === path);
+      const newTabs = state.openTabs.filter((t) => t.path !== path);
+      let newActive = state.activeFilePath;
+      if (state.activeFilePath === path) {
+        if (newTabs.length === 0) {
+          newActive = null;
+        } else if (idx >= newTabs.length) {
+          newActive = newTabs[newTabs.length - 1].path;
+        } else {
+          newActive = newTabs[idx].path;
+        }
+      }
+      return {
+        openTabs: newTabs,
+        activeFilePath: newActive,
+        activeFileContent: newActive === null ? "" : state.activeFileContent,
+      };
+    }),
+
+  /** Mark a tab as dirty (unsaved changes). */
+  setTabDirty: (path, isDirty) =>
+    set((state) => ({
+      openTabs: state.openTabs.map((t) =>
+        t.path === path ? { ...t, isDirty } : t
+      ),
+    })),
 }));
