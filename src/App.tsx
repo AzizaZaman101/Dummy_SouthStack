@@ -1,28 +1,3 @@
-/**
- * ═══════════════════════════════════════════════════════════════════════════════
- * SouthStack — App.tsx  (Auth → Dashboard → IDE)
- * ═══════════════════════════════════════════════════════════════════════════════
- *
- * Flow:
- *   1. Not authenticated → <AuthScreen />
- *   2. Authenticated, no project open → <Dashboard />
- *   3. Authenticated, project open → <IDEWorkspace />
- *
- * IDE Layout:
- *   ┌─────────────────────────────────────────────────────────────┐
- *   │  Header — Logo · Project name · Model · Run · Back · User  │
- *   ├──────┬──────────────────────────┬───────────────────────────┤
- *   │ File │  Tabs                    │  AI Chat Sidebar          │
- *   │ Exp. │  Monaco Editor           │  (threaded)               │
- *   │      │                          │                           │
- *   │      ├──────────────────────────┤                           │
- *   │      │  Terminal (placeholder)  │                           │
- *   ├──────┴──────────────────────────┴───────────────────────────┤
- *   │  Status Bar                                                 │
- *   └─────────────────────────────────────────────────────────────┘
- * ═══════════════════════════════════════════════════════════════════════════════
- */
-
 import { useState, useEffect, useCallback, lazy, Suspense } from "react";
 
 import { useAI } from "./hooks/useAI";
@@ -37,7 +12,7 @@ import AuthScreen from "./components/AuthScreen";
 import Dashboard from "./components/Dashboard";
 import FileExplorer from "./components/FileExplorer";
 
-// ── Lazy-loaded heavy components (code-split for faster cold start) ──────
+// Lazy-loaded heavy components (code-split for faster cold start)
 const EditorTabs = lazy(() => import("./components/EditorTabs"));
 const ChatSidebar = lazy(() => import("./components/ChatSidebar"));
 const TerminalPanel = lazy(() => import("./components/TerminalPanel"));
@@ -45,19 +20,18 @@ const MonacoEditor = lazy(() =>
   import("@monaco-editor/react").then((mod) => ({ default: mod.default }))
 );
 
-// ── Default code shown in the editor ─────────────────────────────────────
-const DEFAULT_CODE = `// ⚡ Welcome to SouthStack!
-// This file runs inside a WebContainer — a full Node.js
-// runtime in your browser. Edit and press ▶ Run.
+// Default code shown in the editor
+const DEFAULT_CODE = `// Welcome to SouthStack!
+// This file runs inside a WebContainer - a full Node.js
+// runtime in your browser. Edit and press Run.
 
-console.log("Hello from SouthStack! 🚀");
+console.log("Hello from SouthStack!");
 console.log("Node version:", process.version);
 
 import { cpus } from "node:os";
 console.log("Logical CPUs:", cpus().length);
 `;
 
-/** Root component — gates on authentication, showing AuthScreen or IDEWorkspace. */
 export default function App() {
   const system = useAetherSystem();
   const { isAuthenticated, userId, logout } = system;
@@ -86,9 +60,9 @@ export default function App() {
   );
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// IDE WORKSPACE
-// ═══════════════════════════════════════════════════════════════════════════════
+/* ------------------------------------------------------------------ */
+/* IDE WORKSPACE                                                      */
+/* ------------------------------------------------------------------ */
 
 interface IDEWorkspaceProps {
   userId: string | null;
@@ -96,13 +70,7 @@ interface IDEWorkspaceProps {
   onBackToDashboard: () => void;
 }
 
-<<<<<<< HEAD
-/** Authenticated IDE layout: sidebar, Monaco editor, AI chat panel, and xterm terminal. */
-function IDEWorkspace({ userId, onLogout }: IDEWorkspaceProps) {
-  // ── AI hook ──────────────────────────────────────────────────────────
-=======
 function IDEWorkspace({ userId, onLogout, onBackToDashboard }: IDEWorkspaceProps) {
->>>>>>> dac2708 (added light-dark mode toggle button and its functionalities)
   const {
     currentModel,
     availableModels,
@@ -116,7 +84,7 @@ function IDEWorkspace({ userId, onLogout, onBackToDashboard }: IDEWorkspaceProps
   const theme = useThemeStore((s) => s.theme);
   const toggleTheme = useThemeStore((s) => s.toggleTheme);
 
-  // ── File explorer store ──────────────────────────────────────────────
+  // File explorer store
   const activeFilePath = useFileExplorerStore((s) => s.activeFilePath);
   const activeFileContent = useFileExplorerStore((s) => s.activeFileContent);
   const setActiveFile = useFileExplorerStore((s) => s.setActiveFile);
@@ -129,7 +97,7 @@ function IDEWorkspace({ userId, onLogout, onBackToDashboard }: IDEWorkspaceProps
   const projects = useProjectStore((s) => s.projects);
   const activeProject = projects.find((p) => p.id === activeProjectId);
 
-  // ── Local state ──────────────────────────────────────────────────────
+  // Local state
   const [code, setCode] = useState(DEFAULT_CODE);
   const [editorLang, setEditorLang] = useState("javascript");
   const [wcReady, setWcReady] = useState(false);
@@ -144,77 +112,7 @@ function IDEWorkspace({ userId, onLogout, onBackToDashboard }: IDEWorkspaceProps
     }
   }, [activeFilePath, activeFileContent]);
 
-<<<<<<< HEAD
-  // ── Boot xterm + WebContainer ────────────────────────────────────────
-  useEffect(() => {
-    if (!termRef.current || xtermRef.current) return;
-
-    const term = new XTerm({
-      theme: {
-        background: "#0f172a",
-        foreground: "#e2e8f0",
-        cursor: "#38bdf8",
-      },
-      fontSize: 13,
-      fontFamily: "'Fira Code', 'Cascadia Code', monospace",
-      cursorBlink: true,
-    });
-
-    const fitAddon = new FitAddon();
-    term.loadAddon(fitAddon);
-    term.open(termRef.current);
-    fitAddon.fit();
-
-    xtermRef.current = term;
-    fitAddonRef.current = fitAddon;
-
-    term.writeln("\x1b[36m[SouthStack]\x1b[0m Booting WebContainer...");
-
-    const mgr = WebContainerManager.getInstance();
-
-    mgr.onTerminalData((data: string) => {
-      term.write(data);
-    });
-
-    term.onData((data: string) => {
-      mgr.writeToProcess(data);
-    });
-
-    mgr
-      .boot()
-      .then(async () => {
-        await mgr.seedProject();
-        setWcReady(true);
-        term.writeln(
-          "\x1b[32m[SouthStack]\x1b[0m WebContainer ready. Press ▶ Run to execute code."
-        );
-      })
-      .catch((err) => {
-        term.writeln(
-          `\x1b[31m[Error]\x1b[0m WebContainer boot failed: ${err.message}`
-        );
-      });
-
-    const handleResize = () => fitAddon.fit();
-    window.addEventListener("resize", handleResize);
-
-    return () => {
-      window.removeEventListener("resize", handleResize);
-      term.dispose();
-      xtermRef.current = null;
-    };
-  }, []);
-
-  // ── Auto-scroll chat ────────────────────────────────────────────────
-  useEffect(() => {
-    chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages, streamingContent]);
-
-  // ── File open from explorer ───────────────────────────────────────────
-  /** Set a file as active in the store and load its content into the Monaco editor. */
-=======
-  // ── File open from explorer ─────────────────────────────────────────
->>>>>>> dac2708 (added light-dark mode toggle button and its functionalities)
+  // File open from explorer
   const handleFileOpen = useCallback(
     (path: string, content: string, language: string) => {
       setActiveFile(path, content);
@@ -225,7 +123,7 @@ function IDEWorkspace({ userId, onLogout, onBackToDashboard }: IDEWorkspaceProps
     [setActiveFile, openTab]
   );
 
-  // ── Tab select ──────────────────────────────────────────────────────
+  // Tab select
   const handleTabSelect = useCallback(
     async (path: string) => {
       try {
@@ -242,8 +140,7 @@ function IDEWorkspace({ userId, onLogout, onBackToDashboard }: IDEWorkspaceProps
     [setActiveFile]
   );
 
-  // ── Save active file on editor change ─────────────────────────────────
-  /** Sync Monaco editor changes to local state and persist to WebContainer FS (fire-and-forget). */
+  // Save active file on editor change
   const handleEditorChange = useCallback(
     (value: string | undefined) => {
       const v = value ?? "";
@@ -252,14 +149,13 @@ function IDEWorkspace({ userId, onLogout, onBackToDashboard }: IDEWorkspaceProps
         setActiveFileContent(v);
         WebContainerManager.getInstance()
           .writeFile(activeFilePath.replace(/^\//, ""), v)
-          .catch(() => { });
+          .catch(() => {});
       }
     },
     [activeFilePath, setActiveFileContent]
   );
 
-  // ── Run code in WebContainer ────────────────────────────────────────
-  /** Write the current editor content to FS then execute it via `node <filename>`. */
+  // Run code in WebContainer
   const runCode = useCallback(async () => {
     if (!wcReady) return;
     const mgr = WebContainerManager.getInstance();
@@ -270,30 +166,7 @@ function IDEWorkspace({ userId, onLogout, onBackToDashboard }: IDEWorkspaceProps
     await mgr.runCommand("node", [filename]);
   }, [code, wcReady, activeFilePath]);
 
-<<<<<<< HEAD
-  // ── Chat handlers ───────────────────────────────────────────────────
-  /** Send the current chat input to the AI and clear the textarea. */
-  const handleSend = useCallback(() => {
-    const trimmed = chatInput.trim();
-    if (!trimmed) return;
-    sendMessage(trimmed);
-    setChatInput("");
-  }, [chatInput, sendMessage]);
-
-  /** Send on Enter (plain), allow newline on Shift+Enter. */
-  const handleChatKeyDown = useCallback(
-    (e: React.KeyboardEvent) => {
-      if (e.key === "Enter" && !e.shiftKey) {
-        e.preventDefault();
-        handleSend();
-      }
-    },
-    [handleSend]
-  );
-
-=======
->>>>>>> dac2708 (added light-dark mode toggle button and its functionalities)
-  // ── Status bar ──────────────────────────────────────────────────────
+  // Status bar
   const statusColor =
     status === "ready"
       ? "#22c55e"
@@ -308,10 +181,9 @@ function IDEWorkspace({ userId, onLogout, onBackToDashboard }: IDEWorkspaceProps
     ? activeFilePath.split("/").pop()
     : "index.js";
 
-  // ── Render ──────────────────────────────────────────────────────────
   return (
     <div className="ide-container">
-      {/* ═══ HEADER ═══════════════════════════════════════════════════ */}
+      {/* HEADER */}
       <header className="ide-header">
         <div className="ide-header-left">
           <button
@@ -334,7 +206,7 @@ function IDEWorkspace({ userId, onLogout, onBackToDashboard }: IDEWorkspaceProps
             </svg>
           </button>
           <div className="ide-header-divider" />
-          <span className="ide-logo">⚡</span>
+          <span className="ide-logo">&#9889;</span>
           <span className="ide-project-name">{activeProject?.name ?? "SouthStack"}</span>
         </div>
 
@@ -418,7 +290,7 @@ function IDEWorkspace({ userId, onLogout, onBackToDashboard }: IDEWorkspaceProps
         </div>
       </header>
 
-      {/* ═══ PROGRESS BAR ═════════════════════════════════════════════ */}
+      {/* PROGRESS BAR */}
       {status === "loading" && (
         <div className="ide-progress-track">
           <div
@@ -426,36 +298,36 @@ function IDEWorkspace({ userId, onLogout, onBackToDashboard }: IDEWorkspaceProps
             style={{ width: `${downloadProgress}%` }}
           />
           <span className="ide-progress-label">
-            {downloadProgress}% — {statusText}
+            {downloadProgress}% &#8212; {statusText}
           </span>
         </div>
       )}
 
-      {/* ═══ MAIN PANELS ═════════════════════════════════════════════ */}
+      {/* MAIN PANELS */}
       <main className="ide-main">
-        {/* ── Left: File Explorer ─────────────────────────────── */}
+        {/* Left: File Explorer */}
         {sidebarOpen && (
           <aside className="ide-sidebar">
             <FileExplorer onFileOpen={handleFileOpen} />
           </aside>
         )}
 
-        {/* ── Center: Editor + Terminal ──────────────────────────── */}
+        {/* Center: Editor + Terminal */}
         <section className="ide-center">
           <div className="ide-editor-area">
-            <Suspense fallback={<div className="ide-lazy-loading">Loading tabs…</div>}>
+            <Suspense fallback={<div className="ide-lazy-loading">Loading tabs...</div>}>
               <EditorTabs onTabSelect={handleTabSelect} />
             </Suspense>
 
             {openTabs.length === 0 && !activeFilePath ? (
               <div className="ide-editor-empty">
-                <div className="ide-editor-empty-icon">📝</div>
+                <div className="ide-editor-empty-icon">&#128221;</div>
                 <p>Open a file from the explorer to start editing</p>
-                <p className="muted">or press ▶ Run to execute the default code</p>
+                <p className="muted">or press Run to execute the default code</p>
               </div>
             ) : (
               <div className="ide-editor-wrapper">
-                <Suspense fallback={<div className="ide-lazy-loading">Loading editor…</div>}>
+                <Suspense fallback={<div className="ide-lazy-loading">Loading editor...</div>}>
                   <MonacoEditor
                     height="100%"
                     language={editorLang}
@@ -485,33 +357,33 @@ function IDEWorkspace({ userId, onLogout, onBackToDashboard }: IDEWorkspaceProps
 
           {/* Terminal */}
           <div className="ide-terminal-area">
-            <Suspense fallback={<div className="ide-lazy-loading">Loading terminal…</div>}>
+            <Suspense fallback={<div className="ide-lazy-loading">Loading terminal...</div>}>
               <TerminalPanel onReady={() => setWcReady(true)} />
             </Suspense>
           </div>
         </section>
 
-        {/* ── Right: AI Chat Sidebar ─────────────────────────────── */}
+        {/* Right: AI Chat Sidebar */}
         {chatSidebarOpen && (
           <aside className="ide-chat-sidebar">
-            <Suspense fallback={<div className="ide-lazy-loading">Loading chat…</div>}>
+            <Suspense fallback={<div className="ide-lazy-loading">Loading chat...</div>}>
               <ChatSidebar />
             </Suspense>
           </aside>
         )}
       </main>
 
-      {/* ═══ STATUS BAR ══════════════════════════════════════════════ */}
+      {/* STATUS BAR */}
       <footer className="ide-status-bar">
         <div className="ide-status-left">
           <span className="ide-status-dot" style={{ backgroundColor: statusColor }} />
           <span>{isOfflineReady ? "Offline Ready" : statusText}</span>
         </div>
         <div className="ide-status-right">
-          <span>{wcReady ? "WebContainer ●" : "WebContainer ◌"}</span>
-          <span className="ide-status-sep">·</span>
+          <span>{wcReady ? "WebContainer active" : "WebContainer inactive"}</span>
+          <span className="ide-status-sep">|</span>
           <span>{currentModel.label}</span>
-          <span className="ide-status-sep">·</span>
+          <span className="ide-status-sep">|</span>
           <span>{displayFileName}</span>
         </div>
       </footer>
